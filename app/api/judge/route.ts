@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { createJudgeClient } from "../../../src/judge/client";
 import { z } from "zod";
 import { quests } from "../../../src/content";
 import { WHISPER_MAX_LENGTH } from "../../../src/content/schema";
@@ -15,7 +15,7 @@ const bodySchema = z.object({
 
 const allow = createRateLimiter(10, 60_000);
 
-let client: Anthropic | undefined;
+let client: ReturnType<typeof createJudgeClient> | undefined;
 
 export async function POST(request: Request) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (!quest) return Response.json({ error: "unknown_quest" }, { status: 400 });
 
   try {
-    client ??= new Anthropic();
+    client ??= createJudgeClient();
     const tier = await judgeAnswer(client, quest, body.data.answer);
     return Response.json({ tier });
   } catch (error) {

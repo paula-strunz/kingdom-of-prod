@@ -3,7 +3,7 @@ import type { Quest } from "../content/schema";
 /** Change this with any edit to the instructions below. The eval records it. */
 export const PROMPT_VERSION = "v1";
 
-export const JUDGE_MODEL = "claude-haiku-5-5";
+export const JUDGE_MODEL = "anthropic/claude-haiku-5.5";
 
 const SYSTEM = `You grade one answer in a short story game that teaches product management.
 

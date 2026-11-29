@@ -10,7 +10,7 @@ How V0 in `spec.md` gets built. The repo holds only docs today, so everything be
 | Styling | CSS Modules and CSS custom properties | The design tokens map straight onto variables, with no extra library |
 | Scenes | Inline SVG with CSS animation, driven by the beat and the tier | They are code, they are small, they follow the palette, and they need no animation library |
 | Content validation | Zod | One schema checks quests at build and test time |
-| Judge model | `claude-haiku-5-5` through the Anthropic TypeScript SDK | A three-way classification, so the smallest current model is the starting point |
+| Judge model | `anthropic/claude-haiku-5.5` through OpenRouter, using the Anthropic TypeScript SDK | A three-way classification, so the smallest current model is the starting point |
 | Unit tests | Vitest | |
 | End-to-end tests | Playwright | |
 | Eval | A Node script that reports to Arize Phoenix through `@arizeai/phoenix-client` | Run by hand, not in CI, since it costs money |
@@ -292,7 +292,7 @@ M2 and M3 can run at the same time after M1.
 
 | Variable | Where | Use |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Vercel and local | The judge |
+| `OPENROUTER_API_KEY` | Vercel and local | The judge, via OpenRouter. See `openrouter-judge.md`. |
 | Phoenix endpoint and API key | Local only | The eval script |
 
 No variable is exposed to the browser.

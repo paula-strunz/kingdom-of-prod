@@ -65,6 +65,7 @@ Each task lists what it depends on and how to tell it is done.
 ## M3: Design in
 
   - Result (12 Nov 2026): a local run (`npm run eval -- --local`) with `claude-haiku-5-5` and prompt v1 agrees on 20 of 20. Still open: `PHOENIX_ENDPOINT` is empty, so the run is not recorded in Arize.
+  - 29 Nov 2026: the judge calls that model through OpenRouter (`OPENROUTER_API_KEY`). See `openrouter-judge.md`.
 - [x] **T021** (Opus) Deliver `tokens.css`: palette, type scale, spacing, and motion timings, with AA contrast checked.
   - Depends on: nothing. This can start on day one.
 - [x] **T022** (Opus) Deliver the layout guide and one reference page.

@@ -8,10 +8,10 @@
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Anthropic from "@anthropic-ai/sdk";
+import { createJudgeClient } from "../src/judge/client";
 import { quests } from "../src/content";
 import { TIERS, type Tier } from "../src/engine/types";
-import { judgeAnswer } from "../src/judge/judge";
+import { judgeAnswer, lastJudgeTransport } from "../src/judge/judge";
 import { JUDGE_MODEL, PROMPT_VERSION } from "../src/judge/prompt";
 import { loadLabels, type LabelledAnswer } from "./labels";
 
@@ -27,8 +27,9 @@ async function main() {
     throw new Error("Set PHOENIX_ENDPOINT (and PHOENIX_API_KEY), or pass --local to skip Phoenix.");
   }
 
-  const client = new Anthropic();
+  const client = createJudgeClient();
   const results: Result[] = [];
+  const transports = { parse: 0, create: 0 };
   for (const row of labels) {
     const quest = quests.find((q) => q.id === row.questId)!;
     const judged = await judgeAnswer(client, quest, row.answer, { timeoutMs: 30_000 }).catch(
@@ -38,13 +39,19 @@ async function main() {
       },
     );
     results.push({ ...row, judged });
+    const used = lastJudgeTransport();
+    if (judged !== "error" && used) transports[used] += 1;
   }
 
   const agreed = results.filter((r) => r.judged === r.label).length;
   const agreement = agreed / results.length;
 
   console.log(`\nModel ${JUDGE_MODEL}, prompt ${PROMPT_VERSION}`);
-  console.log(`Agreement: ${agreed} of ${results.length} (${Math.round(agreement * 100)}%)\n`);
+  console.log(`Agreement: ${agreed} of ${results.length} (${Math.round(agreement * 100)}%)`);
+  console.log(
+    `Transport: messages.parse ${transports.parse}, messages.create fallback ${transports.create}`,
+  );
+  console.log("");
 
   console.log("Rows are Paula's label, columns are the judge's tier:");
   console.table(

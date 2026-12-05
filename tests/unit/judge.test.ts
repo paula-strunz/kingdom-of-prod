@@ -1,7 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import { quests } from "../../src/content";
-import { judgeAnswer, JudgeError } from "../../src/judge/judge";
+import { createJudgeClient, JudgeConfigError } from "../../src/judge/client";
+import { judgeAnswer, JudgeError, lastJudgeTransport } from "../../src/judge/judge";
 import { parseTier } from "../../src/judge/parse";
 import { buildJudgePrompt, JUDGE_MODEL } from "../../src/judge/prompt";
 import { createRateLimiter } from "../../src/judge/rateLimit";
@@ -69,6 +70,41 @@ describe("judgeAnswer", () => {
   ])("throws on %s", async (_name, response) => {
     const { client } = clientReturning(response);
     await expect(judgeAnswer(client, quest, "anything")).rejects.toBeInstanceOf(JudgeError);
+  });
+
+  it("falls back to messages.create when parse fails", async () => {
+    const parse = vi.fn().mockRejectedValue(new Error("output_config unsupported"));
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: '{"tier":"wise"}' }],
+    });
+    const client = { messages: { parse, create } } as unknown as Anthropic;
+    await expect(judgeAnswer(client, quest, "Count the footsteps.")).resolves.toBe("wise");
+    expect(create).toHaveBeenCalledOnce();
+    expect(lastJudgeTransport()).toBe("create");
+  });
+
+  it("reads a fenced JSON verdict on the fallback path", async () => {
+    const parse = vi.fn().mockRejectedValue(new Error("output_config unsupported"));
+    const create = vi.fn().mockResolvedValue({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: "```json\n{\"tier\":\"poor\"}\n```" }],
+    });
+    const client = { messages: { parse, create } } as unknown as Anthropic;
+    await expect(judgeAnswer(client, quest, "anything")).resolves.toBe("poor");
+  });
+});
+
+describe("createJudgeClient", () => {
+  it("throws when OPENROUTER_API_KEY is missing", () => {
+    const previous = process.env.OPENROUTER_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    try {
+      expect(() => createJudgeClient()).toThrow(JudgeConfigError);
+    } finally {
+      if (previous === undefined) delete process.env.OPENROUTER_API_KEY;
+      else process.env.OPENROUTER_API_KEY = previous;
+    }
   });
 });
 
